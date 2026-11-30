@@ -31,6 +31,14 @@
         padding: 10px;
         text-align: center;
         background: #f9f9f9;
+        position: relative;
+        vertical-align: top;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        transition: transform 0.15s ease-in-out;
+    }
+    .image-preview-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 3px 6px rgba(0,0,0,0.1);
     }
     .image-preview-item img {
         width: 120px;
@@ -38,10 +46,39 @@
         object-fit: cover;
         border-radius: 4px;
         margin-bottom: 8px;
+        display: block;
     }
     .image-preview-item .position-input {
         width: 80px;
         margin: 0 auto;
+    }
+    .image-preview-item .btn-remove-preview {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        background: rgba(220, 53, 69, 0.9);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        line-height: 20px;
+        text-align: center;
+        padding: 0;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: bold;
+        transition: all 0.2s;
+    }
+    .image-preview-item .btn-remove-preview:hover {
+        background: #dc3545;
+        transform: scale(1.15);
+    }
+    .image-preview-item .file-name {
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 </style>
 {% endblock %}
@@ -208,13 +245,16 @@
 
                     <!-- Product Images -->
                     <div class="card mt-3">
-                        <div class="card-header">
-                            <h4 class="card-title">Product Images</h4>
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h4 class="card-title mb-0">Product Images</h4>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="btn-add-another-header">
+                                <i class="iconoir-plus me-1"></i> Add Another Image
+                            </button>
                         </div>
                         <div class="card-body">
                             {% if product_images %}
                             <div class="mb-3">
-                                <label class="form-label">Current Images</label>
+                                <label class="form-label fw-bold">Current Images</label>
                                 <div>
                                     {% for img in product_images %}
                                     <div class="image-preview">
@@ -231,10 +271,22 @@
                             </div>
                             {% endif %}
                             <div class="mb-3">
-                                <label class="form-label">Add More Images</label>
-                                <input type="file" name="images" class="form-control" accept="image/*" multiple id="image-upload">
-                                <div class="form-text">Select multiple images to add. Set position for each image.</div>
+                                <label class="form-label fw-bold">Add More Images</label>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <div class="flex-grow-1" style="min-width: 260px;">
+                                        <input type="file" name="images" class="form-control" accept="image/*" multiple id="image-upload">
+                                    </div>
+                                    <button type="button" class="btn btn-primary" id="btn-add-another">
+                                        <i class="iconoir-plus-circle me-1"></i> Add Another Image
+                                    </button>
+                                </div>
+                                <div class="form-text mt-2">
+                                    Click <strong>"Choose Files"</strong> or <strong>"Add Another Image"</strong> repeatedly to add more images without losing previous ones. Set position for each image.
+                                </div>
                             </div>
+                            <!-- Hidden input for additional image selections -->
+                            <input type="file" id="temp-image-picker" accept="image/*" multiple style="display: none;">
+
                             <div id="image-preview-container" class="mt-3"></div>
                         </div>
                     </div>
@@ -377,30 +429,138 @@
 </div>
 
 <script>
-document.getElementById('image-upload').addEventListener('change', function(e) {
+(function() {
+    const mainInput = document.getElementById('image-upload');
+    const tempPicker = document.getElementById('temp-image-picker');
+    const btnAddAnother = document.getElementById('btn-add-another');
+    const btnAddAnotherHeader = document.getElementById('btn-add-another-header');
     const container = document.getElementById('image-preview-container');
-    container.innerHTML = '';
-    
-    const files = Array.from(e.target.files);
-    files.forEach((file, index) => {
-        const reader = new FileReader();
-        reader.onload = function(event) {
+
+    const basePosition = {{ product_images|length|default:0 }};
+
+    // Keep track of accumulated files
+    let accumulatedFiles = [];
+
+    function updateMainInputFiles() {
+        const dt = new DataTransfer();
+        accumulatedFiles.forEach(item => {
+            dt.items.add(item.file);
+        });
+        mainInput.files = dt.files;
+    }
+
+    function addFiles(files) {
+        if (!files || files.length === 0) return;
+
+        Array.from(files).forEach(file => {
+            const id = 'img_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            accumulatedFiles.push({
+                id: id,
+                file: file,
+                position: basePosition + accumulatedFiles.length,
+                previewUrl: null
+            });
+        });
+
+        updateMainInputFiles();
+        renderPreviews();
+    }
+
+    function removeFile(index) {
+        if (index >= 0 && index < accumulatedFiles.length) {
+            accumulatedFiles.splice(index, 1);
+            // Re-sequence positions
+            accumulatedFiles.forEach((item, i) => {
+                item.position = basePosition + i;
+            });
+            updateMainInputFiles();
+            renderPreviews();
+        }
+    }
+
+    function renderPreviews() {
+        container.innerHTML = '';
+        if (accumulatedFiles.length === 0) return;
+
+        accumulatedFiles.forEach((item, index) => {
             const preview = document.createElement('div');
             preview.className = 'image-preview-item';
+            preview.dataset.id = item.id;
+            
             preview.innerHTML = `
-                <img src="${event.target.result}" alt="Preview">
+                <button type="button" class="btn-remove-preview" title="Remove image" data-index="${index}">&times;</button>
+                <img src="${item.previewUrl || ''}" alt="Preview" id="preview-img-${item.id}">
                 <div>
-                    <label class="form-label small">Position</label>
-                    <input type="number" name="image_positions" value="${index}" 
-                           class="form-control form-control-sm position-input" 
-                           min="0" max="99">
+                    <label class="form-label small mb-1">Position</label>
+                    <input type="number" name="image_positions" value="${item.position}" 
+                           class="form-control form-control-sm position-input text-center" 
+                           min="0" max="99" data-index="${index}">
                 </div>
-                <div class="text-muted small mt-1">${file.name}</div>
+                <div class="text-muted small mt-1 file-name" title="${item.file.name}">${item.file.name}</div>
+                <div class="text-muted small" style="font-size: 10px;">${(item.file.size / 1024).toFixed(1)} KB</div>
             `;
             container.appendChild(preview);
-        };
-        reader.readAsDataURL(file);
+
+            if (!item.previewUrl) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    item.previewUrl = e.target.result;
+                    const imgEl = document.getElementById(`preview-img-${item.id}`);
+                    if (imgEl) imgEl.src = item.previewUrl;
+                };
+                reader.readAsDataURL(item.file);
+            }
+        });
+
+        // Event listener for remove buttons
+        container.querySelectorAll('.btn-remove-preview').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const idx = parseInt(this.getAttribute('data-index'));
+                removeFile(idx);
+            });
+        });
+
+        // Event listener for position inputs
+        container.querySelectorAll('.position-input').forEach(input => {
+            input.addEventListener('change', function() {
+                const idx = parseInt(this.getAttribute('data-index'));
+                if (accumulatedFiles[idx]) {
+                    accumulatedFiles[idx].position = parseInt(this.value) || 0;
+                }
+            });
+        });
+    }
+
+    // Trigger tempPicker when "Add Another Image" is clicked
+    if (btnAddAnother) {
+        btnAddAnother.addEventListener('click', function() {
+            tempPicker.click();
+        });
+    }
+    if (btnAddAnotherHeader) {
+        btnAddAnotherHeader.addEventListener('click', function() {
+            tempPicker.click();
+        });
+    }
+
+    // When files chosen via tempPicker
+    tempPicker.addEventListener('change', function(e) {
+        addFiles(e.target.files);
+        tempPicker.value = '';
     });
-});
+
+    // When files chosen via mainInput
+    mainInput.addEventListener('change', function(e) {
+        if (e.target.files && e.target.files.length > 0) {
+            // Only add if not already in accumulatedFiles to prevent duplicate on sync
+            const currentFiles = Array.from(e.target.files);
+            if (currentFiles.length !== accumulatedFiles.length || !currentFiles.every((f, i) => accumulatedFiles[i] && accumulatedFiles[i].file === f)) {
+                addFiles(e.target.files);
+            }
+        }
+    });
+})();
 </script>
 {% endblock %}

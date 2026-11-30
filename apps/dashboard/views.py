@@ -490,6 +490,13 @@ def product_add(request):
                     position=position,
                     alt_text=f"{product.title} - Image {position + 1}"
                 )
+
+            # Ensure at least one image has position=0
+            if product.images.exists() and not product.images.filter(position=0).exists():
+                first_img = product.images.order_by('position').first()
+                if first_img:
+                    first_img.position = 0
+                    first_img.save(update_fields=['position'])
             
             messages.success(request, f'Product "{product.title}" created successfully!')
             return redirect('dashboard:product_list')
@@ -511,6 +518,7 @@ def product_edit(request, pk):
     """Edit existing product"""
     from catalog.forms import ProductForm, ProductImageForm
     from catalog.models import ProductImage
+    from django.db.models import Max
     
     product = get_object_or_404(Product, pk=pk)
     
@@ -519,6 +527,11 @@ def product_edit(request, pk):
         if form.is_valid():
             product = form.save()
             
+            # Handle image deletions first
+            delete_images = request.POST.getlist('delete_images')
+            if delete_images:
+                ProductImage.objects.filter(id__in=delete_images).delete()
+
             # Handle new image uploads with positions
             images = request.FILES.getlist('images')
             positions = request.POST.getlist('image_positions')
@@ -538,11 +551,13 @@ def product_edit(request, pk):
                         position=position,
                         alt_text=f"{product.title} - Image {position + 1}"
                     )
-            
-            # Handle image deletions
-            delete_images = request.POST.getlist('delete_images')
-            if delete_images:
-                ProductImage.objects.filter(id__in=delete_images).delete()
+
+            # Ensure at least one image has position=0
+            if product.images.exists() and not product.images.filter(position=0).exists():
+                first_img = product.images.order_by('position').first()
+                if first_img:
+                    first_img.position = 0
+                    first_img.save(update_fields=['position'])
             
             messages.success(request, f'Product "{product.title}" updated successfully!')
             return redirect('dashboard:product_list')

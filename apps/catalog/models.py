@@ -276,6 +276,16 @@ class Product(models.Model):
         total = self.get_total_stock()
         return 0 < total <= self.low_stock_threshold
 
+    @property
+    def primary_image(self):
+        """Get primary product image (position 0 or first available)."""
+        img = (
+            self.images.filter(position=0).first()
+            or self.images.order_by('position').first()
+            or self.images.first()
+        )
+        return img.image if img else None
+
 
 class AttributeType(models.Model):
     name = models.CharField(

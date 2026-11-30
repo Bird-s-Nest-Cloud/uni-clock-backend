@@ -18,11 +18,20 @@ class HomepageProductSerializer(serializers.ModelSerializer):
         fields = ['id', 'title', 'slug', 'price', 'sale_price', 'primary_image', 'is_on_sale']
     
     def get_primary_image(self, obj):
-        """Get primary product image URL"""
+        """Get primary product image URL with robust fallback"""
         request = self.context.get('request')
-        image = obj.images.filter(position=0).first()
+        image = (
+            obj.images.filter(position=0).first()
+            or obj.images.order_by('position').first()
+            or obj.images.first()
+        )
         if image and image.image:
             return request.build_absolute_uri(image.image.url) if request else image.image.url
+
+        variant = obj.variants.filter(image__isnull=False).exclude(image='').first()
+        if variant and variant.image:
+            return request.build_absolute_uri(variant.image.url) if request else variant.image.url
+
         return None
     
     def get_is_on_sale(self, obj):

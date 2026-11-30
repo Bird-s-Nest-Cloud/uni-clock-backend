@@ -117,20 +117,32 @@ class ProductListSerializer(serializers.ModelSerializer):
     discount_percentage = serializers.SerializerMethodField()
     variant_count = serializers.SerializerMethodField()
     
+    images = ProductImageSerializer(many=True, read_only=True)
+
     class Meta:
         model = Product
         fields = [
             'id', 'title', 'slug', 'categories', 'brand', 'price', 'sale_price',
             'min_price', 'max_price', 'is_on_sale', 'discount_percentage',
-            'stock', 'primary_image', 'variant_count', 'authentic'
+            'stock', 'primary_image', 'images', 'variant_count', 'authentic'
         ]
     
     def get_primary_image(self, obj):
-        """Get primary product image URL"""
+        """Get primary product image URL with robust fallback"""
         request = self.context.get('request')
-        image = obj.images.filter(position=0).first()
+        image = (
+            obj.images.filter(position=0).first()
+            or obj.images.order_by('position').first()
+            or obj.images.first()
+        )
         if image and image.image:
             return request.build_absolute_uri(image.image.url) if request else image.image.url
+
+        # Fallback to variant image if product has no direct images
+        variant = obj.variants.filter(image__isnull=False).exclude(image='').first()
+        if variant and variant.image:
+            return request.build_absolute_uri(variant.image.url) if request else variant.image.url
+
         return None
     
     def get_min_price(self, obj):
@@ -185,7 +197,7 @@ class ProductDetailSerializer(ProductListSerializer):
     related_products = serializers.SerializerMethodField()
     
     class Meta(ProductListSerializer.Meta):
-        fields = ProductListSerializer.Meta.fields + ['description', 'weight', 'images', 'variants', 'available_attributes', 'related_products']
+        fields = [f for f in ProductListSerializer.Meta.fields if f not in ['description', 'weight', 'variants', 'available_attributes', 'related_products']] + ['description', 'weight', 'variants', 'available_attributes', 'related_products']
     
     def get_related_products(self, obj):
         """Get related products from same categories"""
