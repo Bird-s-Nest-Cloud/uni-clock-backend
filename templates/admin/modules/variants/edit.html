@@ -240,10 +240,10 @@
                             <h6>Current Price</h6>
                             <p class="text-muted">
                                 {% if variant.sale_price %}
-                                    <span class="text-decoration-line-through">${{ variant.price }}</span><br>
-                                    <span class="text-danger fw-bold">${{ variant.sale_price }}</span>
+                                    <span class="text-decoration-line-through">৳{{ variant.price }}</span><br>
+                                    <span class="text-danger fw-bold">৳{{ variant.sale_price }}</span>
                                 {% else %}
-                                    ${{ variant.price }}
+                                    ৳{{ variant.price }}
                                 {% endif %}
                             </p>
                         </div>

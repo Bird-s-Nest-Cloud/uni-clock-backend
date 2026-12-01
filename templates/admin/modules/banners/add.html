@@ -106,6 +106,13 @@
                                     <div class="invalid-feedback d-block">{{ form.video.errors.0 }}</div>
                                     {% endif %}
                                     <small class="form-text text-muted">{{ form.video.help_text }}</small>
+                                    {% if banner and banner.video %}
+                                    <div class="mt-2">
+                                        <video width="320" controls class="rounded border">
+                                            <source src="{{ banner.video.url }}">
+                                        </video>
+                                    </div>
+                                    {% endif %}
                                 </div>
                                 <div class="col-md-6">
                                     <label for="{{ form.video_url.id_for_label }}" class="form-label">Video URL</label>

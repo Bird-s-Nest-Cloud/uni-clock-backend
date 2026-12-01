@@ -77,10 +77,10 @@
                                                 <th>Price:</th>
                                                 <td>
                                                     {% if product.sale_price %}
-                                                        <span class="text-decoration-line-through text-muted">${{ product.price }}</span>
-                                                        <span class="text-danger fw-bold">${{ product.sale_price }}</span>
+                                                        <span class="text-decoration-line-through text-muted">৳{{ product.price }}</span>
+                                                        <span class="text-danger fw-bold">৳{{ product.sale_price }}</span>
                                                     {% else %}
-                                                        <span class="fw-bold">${{ product.price }}</span>
+                                                        <span class="fw-bold">৳{{ product.price }}</span>
                                                     {% endif %}
                                                 </td>
                                             </tr>

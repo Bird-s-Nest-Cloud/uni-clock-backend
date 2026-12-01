@@ -11,11 +11,12 @@ class HomepageProductSerializer(serializers.ModelSerializer):
     """Simplified product serializer for homepage"""
     primary_image = serializers.SerializerMethodField()
     is_on_sale = serializers.SerializerMethodField()
+    discount_percentage = serializers.SerializerMethodField()
     
     class Meta:
         from catalog.models import Product
         model = Product
-        fields = ['id', 'title', 'slug', 'price', 'sale_price', 'primary_image', 'is_on_sale']
+        fields = ['id', 'title', 'slug', 'price', 'sale_price', 'primary_image', 'is_on_sale', 'discount_percentage']
     
     def get_primary_image(self, obj):
         """Get primary product image URL with robust fallback"""
@@ -35,8 +36,23 @@ class HomepageProductSerializer(serializers.ModelSerializer):
         return None
     
     def get_is_on_sale(self, obj):
-        """Check if product is on sale"""
-        return obj.sale_price is not None and obj.sale_price < obj.price
+        """Check if product or any variant is on sale"""
+        if obj.sale_price is not None and obj.sale_price < obj.price:
+            return True
+        return any(
+            v.sale_price is not None and v.sale_price < v.price
+            for v in obj.variants.all()
+        )
+
+    def get_discount_percentage(self, obj):
+        """Calculate maximum discount percentage"""
+        discounts = []
+        if obj.sale_price and obj.sale_price < obj.price:
+            discounts.append(((obj.price - obj.sale_price) / obj.price) * 100)
+        for variant in obj.variants.all():
+            if variant.sale_price and variant.sale_price < variant.price:
+                discounts.append(((variant.price - variant.sale_price) / variant.price) * 100)
+        return round(max(discounts), 0) if discounts else None
 
 
 class HomepageCategorySerializer(serializers.ModelSerializer):

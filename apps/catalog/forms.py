@@ -457,16 +457,16 @@ class BannerForm(forms.ModelForm):
                 'class': 'form-control',
                 'placeholder': 'Enter banner subtitle (optional)',
             }),
-            'image': forms.FileInput(attrs={
+            'image': forms.ClearableFileInput(attrs={
                 'class': 'form-control',
                 'accept': 'image/*',
                 'required': True
             }),
-            'mobile_image': forms.FileInput(attrs={
+            'mobile_image': forms.ClearableFileInput(attrs={
                 'class': 'form-control',
                 'accept': 'image/*'
             }),
-            'video': forms.FileInput(attrs={
+            'video': forms.ClearableFileInput(attrs={
                 'class': 'form-control',
                 'accept': 'video/*'
             }),
@@ -519,6 +519,11 @@ class BannerForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # When editing an existing banner that already has an image, don't require re-uploading it
+        if self.instance and self.instance.pk and self.instance.image:
+            self.fields['image'].required = False
+            self.fields['image'].widget.attrs.pop('required', None)
+
         # Make optional fields not required
         self.fields['subtitle'].required = False
         self.fields['mobile_image'].required = False

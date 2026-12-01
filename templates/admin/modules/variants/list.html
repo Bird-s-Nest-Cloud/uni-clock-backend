@@ -55,9 +55,9 @@
                                     </span>
                                     <span>
                                         <i class="iconoir-box me-1"></i> 
-                                        Base Price: ${{ product.price }}
+                                        Base Price: ৳{{ product.price }}
                                         {% if product.sale_price %}
-                                        <span class="text-danger">/ Sale: ${{ product.sale_price }}</span>
+                                        <span class="text-danger">/ Sale: ৳{{ product.sale_price }}</span>
                                         {% endif %}
                                     </span>
                                 </div>
@@ -144,10 +144,10 @@
                                         </td>
                                         <td>
                                             {% if variant.sale_price %}
-                                                <span class="text-decoration-line-through text-muted">${{ variant.price }}</span>
-                                                <span class="text-danger fw-bold">${{ variant.sale_price }}</span>
+                                                <span class="text-decoration-line-through text-muted">৳{{ variant.price }}</span>
+                                                <span class="text-danger fw-bold">৳{{ variant.sale_price }}</span>
                                             {% else %}
-                                                <span class="fw-bold">${{ variant.price }}</span>
+                                                <span class="fw-bold">৳{{ variant.price }}</span>
                                             {% endif %}
                                         </td>
                                         <td>
