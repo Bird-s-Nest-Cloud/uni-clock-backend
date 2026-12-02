@@ -2,7 +2,7 @@
 API Serializers for catalog (products, categories, brands)
 """
 from rest_framework import serializers
-from catalog.models import Product, ProductVariant, ProductImage, Category, Brand, VariantAttribute
+from catalog.models import Product, ProductVariant, ProductImage, ProductVideo, Category, Brand, VariantAttribute
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -64,6 +64,14 @@ class ProductImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductImage
         fields = ['id', 'image', 'alt_text', 'position']
+
+
+class ProductVideoSerializer(serializers.ModelSerializer):
+    """Serializer for Product Videos"""
+
+    class Meta:
+        model = ProductVideo
+        fields = ['id', 'video', 'title', 'position']
 
 
 class VariantAttributeSerializer(serializers.ModelSerializer):
@@ -192,12 +200,13 @@ class ProductListSerializer(serializers.ModelSerializer):
 class ProductDetailSerializer(ProductListSerializer):
     """Serializer for Product Detail"""
     images = ProductImageSerializer(many=True, read_only=True)
+    videos = ProductVideoSerializer(many=True, read_only=True)
     variants = ProductVariantSerializer(many=True, read_only=True)
     available_attributes = serializers.SerializerMethodField()
     related_products = serializers.SerializerMethodField()
     
     class Meta(ProductListSerializer.Meta):
-        fields = [f for f in ProductListSerializer.Meta.fields if f not in ['description', 'weight', 'variants', 'available_attributes', 'related_products']] + ['description', 'weight', 'variants', 'available_attributes', 'related_products']
+        fields = [f for f in ProductListSerializer.Meta.fields if f not in ['description', 'weight', 'variants', 'available_attributes', 'related_products']] + ['videos', 'description', 'weight', 'variants', 'available_attributes', 'related_products']
     
     def get_related_products(self, obj):
         """Get related products from same categories"""

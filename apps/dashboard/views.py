@@ -468,9 +468,9 @@ def product_list(request):
 
 @user_passes_test(admin_required)
 def product_add(request):
-    """Add new product with images"""
+    """Add new product with images and videos"""
     from catalog.forms import ProductForm, ProductImageForm
-    from catalog.models import ProductImage
+    from catalog.models import ProductImage, ProductVideo
     
     if request.method == 'POST':
         form = ProductForm(request.POST, request.FILES)
@@ -497,6 +497,18 @@ def product_add(request):
                 if first_img:
                     first_img.position = 0
                     first_img.save(update_fields=['position'])
+
+            # Handle single or multiple video uploads
+            videos = request.FILES.getlist('videos')
+            video_positions = request.POST.getlist('video_positions')
+            for idx, video in enumerate(videos):
+                position = int(video_positions[idx]) if idx < len(video_positions) else idx
+                ProductVideo.objects.create(
+                    product=product,
+                    video=video,
+                    position=position,
+                    title=f"{product.title} - Video {position + 1}"
+                )
             
             messages.success(request, f'Product "{product.title}" created successfully!')
             return redirect('dashboard:product_list')
@@ -517,7 +529,7 @@ def product_add(request):
 def product_edit(request, pk):
     """Edit existing product"""
     from catalog.forms import ProductForm, ProductImageForm
-    from catalog.models import ProductImage
+    from catalog.models import ProductImage, ProductVideo
     from django.db.models import Max
     
     product = get_object_or_404(Product, pk=pk)
@@ -530,7 +542,7 @@ def product_edit(request, pk):
             # Handle image deletions first
             delete_images = request.POST.getlist('delete_images')
             if delete_images:
-                ProductImage.objects.filter(id__in=delete_images).delete()
+                ProductImage.objects.filter(product=product, id__in=delete_images).delete()
 
             # Handle new image uploads with positions
             images = request.FILES.getlist('images')
@@ -558,6 +570,28 @@ def product_edit(request, pk):
                 if first_img:
                     first_img.position = 0
                     first_img.save(update_fields=['position'])
+
+            # Handle video deletions
+            delete_videos = request.POST.getlist('delete_videos')
+            if delete_videos:
+                ProductVideo.objects.filter(product=product, id__in=delete_videos).delete()
+
+            # Handle new single or multiple video uploads
+            videos = request.FILES.getlist('videos')
+            video_positions = request.POST.getlist('video_positions')
+            if videos:
+                for idx, video in enumerate(videos):
+                    if idx < len(video_positions):
+                        position = int(video_positions[idx])
+                    else:
+                        max_vid_pos = product.videos.aggregate(max_pos=Max('position'))['max_pos']
+                        position = (max_vid_pos if max_vid_pos is not None else -1) + 1
+                    ProductVideo.objects.create(
+                        product=product,
+                        video=video,
+                        position=position,
+                        title=f"{product.title} - Video {position + 1}"
+                    )
             
             messages.success(request, f'Product "{product.title}" updated successfully!')
             return redirect('dashboard:product_list')
@@ -573,6 +607,7 @@ def product_edit(request, pk):
         'categories': Category.objects.all(),
         'brands': Brand.objects.all(),
         'product_images': product.images.all().order_by('position'),
+        'product_videos': product.videos.all().order_by('position', 'id'),
     }
     return render(request, 'admin/modules/products/edit.html', context)
 

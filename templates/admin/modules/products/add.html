@@ -268,6 +268,34 @@
                         </div>
                     </div>
 
+                    <!-- Product Videos -->
+                    <div class="card mt-3">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h4 class="card-title mb-0">Product Videos (Optional)</h4>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="btn-add-another-video-header">
+                                <i class="iconoir-plus me-1"></i> Add Another Video
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Upload Videos</label>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <div class="flex-grow-1" style="min-width: 260px;">
+                                        <input type="file" name="videos" class="form-control" accept="video/*" multiple id="video-upload">
+                                    </div>
+                                    <button type="button" class="btn btn-primary" id="btn-add-another-video">
+                                        <i class="iconoir-plus-circle me-1"></i> Add Another Video
+                                    </button>
+                                </div>
+                                <div class="form-text mt-2">
+                                    Upload a single video or select multiple videos. Click <strong>"Add Another Video"</strong> to add more without losing previous ones.
+                                </div>
+                            </div>
+                            <input type="file" id="temp-video-picker" accept="video/*" multiple style="display: none;">
+                            <div id="video-preview-container" class="mt-3"></div>
+                        </div>
+                    </div>
+
                     <!-- Physical Attributes -->
                     <div class="card mt-3">
                         <div class="card-header">
@@ -526,6 +554,92 @@
             // Check if current files is different from accumulated
             if (currentFiles.length !== accumulatedFiles.length || !currentFiles.every((f, i) => accumulatedFiles[i] && accumulatedFiles[i].file === f)) {
                 addFiles(e.target.files);
+            }
+        }
+    });
+})();
+
+// Video Upload Manager (Single or Multiple)
+(function() {
+    const mainInput = document.getElementById('video-upload');
+    const tempPicker = document.getElementById('temp-video-picker');
+    const btnAddAnother = document.getElementById('btn-add-another-video');
+    const btnAddAnotherHeader = document.getElementById('btn-add-another-video-header');
+    const container = document.getElementById('video-preview-container');
+    if (!mainInput || !container) return;
+
+    let accumulatedVideos = [];
+
+    function updateMainInputVideos() {
+        const dt = new DataTransfer();
+        accumulatedVideos.forEach(item => dt.items.add(item.file));
+        mainInput.files = dt.files;
+    }
+
+    function addVideos(files) {
+        if (!files || files.length === 0) return;
+        Array.from(files).forEach(file => {
+            accumulatedVideos.push({
+                id: 'vid_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                file: file,
+                position: accumulatedVideos.length,
+                previewUrl: URL.createObjectURL(file)
+            });
+        });
+        updateMainInputVideos();
+        renderVideoPreviews();
+    }
+
+    function removeVideo(index) {
+        if (index >= 0 && index < accumulatedVideos.length) {
+            if (accumulatedVideos[index].previewUrl) URL.revokeObjectURL(accumulatedVideos[index].previewUrl);
+            accumulatedVideos.splice(index, 1);
+            accumulatedVideos.forEach((item, i) => { item.position = i; });
+            updateMainInputVideos();
+            renderVideoPreviews();
+        }
+    }
+
+    function renderVideoPreviews() {
+        container.innerHTML = '';
+        accumulatedVideos.forEach((item, index) => {
+            const preview = document.createElement('div');
+            preview.className = 'image-preview-item';
+            preview.style.width = '180px';
+            preview.innerHTML = `
+                <button type="button" class="btn-remove-preview" title="Remove video" data-index="${index}">&times;</button>
+                <video src="${item.previewUrl}" controls muted style="width:100%;height:110px;object-fit:cover;border-radius:4px;margin-bottom:6px;background:#000;"></video>
+                <div>
+                    <label class="form-label small mb-1">Position</label>
+                    <input type="number" name="video_positions" value="${item.position}" class="form-control form-control-sm text-center video-pos-input" min="0" max="99" data-index="${index}">
+                </div>
+                <div class="text-muted small mt-1 file-name" title="${item.file.name}">${item.file.name}</div>
+                <div class="text-muted small" style="font-size: 10px;">${(item.file.size / (1024 * 1024)).toFixed(2)} MB</div>
+            `;
+            container.appendChild(preview);
+        });
+        container.querySelectorAll('.btn-remove-preview').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                removeVideo(parseInt(this.getAttribute('data-index')));
+            });
+        });
+        container.querySelectorAll('.video-pos-input').forEach(input => {
+            input.addEventListener('change', function() {
+                const idx = parseInt(this.getAttribute('data-index'));
+                if (accumulatedVideos[idx]) accumulatedVideos[idx].position = parseInt(this.value) || 0;
+            });
+        });
+    }
+
+    if (btnAddAnother) btnAddAnother.addEventListener('click', () => tempPicker.click());
+    if (btnAddAnotherHeader) btnAddAnotherHeader.addEventListener('click', () => tempPicker.click());
+    tempPicker.addEventListener('change', (e) => { addVideos(e.target.files); tempPicker.value = ''; });
+    mainInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+            const currentFiles = Array.from(e.target.files);
+            if (currentFiles.length !== accumulatedVideos.length || !currentFiles.every((f, i) => accumulatedVideos[i] && accumulatedVideos[i].file === f)) {
+                addVideos(e.target.files);
             }
         }
     });

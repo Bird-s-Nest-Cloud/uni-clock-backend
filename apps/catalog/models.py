@@ -493,6 +493,41 @@ class ProductImage(models.Model):
     def __str__(self):
         return f"Image for {self.product.title} - Image {self.position}"
 
+
+class ProductVideo(models.Model):
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name='videos'
+    )
+
+    video = models.FileField(
+        upload_to='products/videos/%Y/%m/',
+        help_text='Product video file'
+    )
+
+    title = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text='Optional video title'
+    )
+
+    position = models.IntegerField(
+        default=0,
+        help_text='Display order'
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'product_videos'
+        verbose_name = 'Product Video'
+        verbose_name_plural = 'Product Videos'
+        ordering = ['position', 'id']
+
+    def __str__(self):
+        return f"Video for {self.product.title} - Video {self.position}"
+
     def save(self,*args,**kwargs):
         if not self.alt_text:
             self.alt_text = f"{self.product.title} - Image {self.position + 1}"
