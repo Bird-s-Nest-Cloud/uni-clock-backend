@@ -214,6 +214,7 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
     'x-requested-with',
     'x-session-id',
+    'x-watch-pref',
 ]
 
 # Session settings for Guest Cart
