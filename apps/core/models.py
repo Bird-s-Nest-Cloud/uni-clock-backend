@@ -299,6 +299,53 @@ class SiteSettings(models.Model):
         help_text='Allows turning server-side tracking on/off'
     )
 
+    # Contact Information (shown on the website footer etc.)
+    contact_headline = models.CharField(
+        max_length=200,
+        blank=True,
+        default='Got Questions? Call us 24/7!',
+        verbose_name='Contact Headline',
+        help_text='Heading shown above the phone number in the footer'
+    )
+
+    contact_phone = models.CharField(
+        max_length=50,
+        blank=True,
+        default='+88-01789-881111',
+        verbose_name='Contact Phone',
+    )
+
+    contact_email = models.EmailField(
+        blank=True,
+        default='',
+        verbose_name='Contact Email',
+    )
+
+    contact_address = models.TextField(
+        blank=True,
+        default='House – 183/8, Pirerbag (60 feet Road), Mirpur, Dhaka, Bangladesh',
+        verbose_name='Address',
+    )
+
+    # Social Links
+    facebook_url = models.URLField(
+        blank=True,
+        default='https://www.facebook.com/UniClockk',
+        verbose_name='Facebook URL',
+    )
+
+    instagram_url = models.URLField(
+        blank=True,
+        default='https://www.instagram.com/uniclock.official',
+        verbose_name='Instagram URL',
+    )
+
+    tiktok_url = models.URLField(
+        blank=True,
+        default='https://www.tiktok.com/@uniclockbd',
+        verbose_name='TikTok URL',
+    )
+
     updated_at = models.DateTimeField(
         auto_now=True,
         verbose_name='Last Updated'

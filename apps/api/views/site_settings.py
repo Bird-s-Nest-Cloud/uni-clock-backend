@@ -20,5 +20,16 @@ class SiteSettingsView(APIView):
         data = {
             'tracking_code': settings_obj.site_tracking_code,
             'meta_pixel_id': settings_obj.meta_pixel_id,
+            'contact': {
+                'headline': settings_obj.contact_headline,
+                'phone': settings_obj.contact_phone,
+                'email': settings_obj.contact_email,
+                'address': settings_obj.contact_address,
+            },
+            'socials': {
+                'facebook': settings_obj.facebook_url,
+                'instagram': settings_obj.instagram_url,
+                'tiktok': settings_obj.tiktok_url,
+            },
         }
         return Response(data)

@@ -33,6 +33,39 @@
                 <form method="post">
                     {% csrf_token %}
 
+                    <!-- Contact & Social -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="iconoir-phone me-2"></i>Contact Information &amp; Social Links
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-4">
+                                {% for field in form %}
+                                {% if field.name in "contact_headline,contact_phone,contact_email,facebook_url,instagram_url,tiktok_url" %}
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% if field.errors %}
+                                    <div class="invalid-feedback d-block">{{ field.errors.0 }}</div>
+                                    {% endif %}
+                                    {% if field.help_text %}<small class="form-text text-muted">{{ field.help_text }}</small>{% endif %}
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+                                <div class="col-12 mb-3">
+                                    <label for="{{ form.contact_address.id_for_label }}" class="form-label">{{ form.contact_address.label }}</label>
+                                    {{ form.contact_address }}
+                                    {% if form.contact_address.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.contact_address.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <small class="text-muted">Leave a field empty to hide it on the website.</small>
+                        </div>
+                    </div>
+
                     <!-- Tracking Configuration -->
                     <div class="card">
                         <div class="card-header">

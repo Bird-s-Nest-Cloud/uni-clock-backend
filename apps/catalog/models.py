@@ -529,6 +529,6 @@ class ProductVideo(models.Model):
         return f"Video for {self.product.title} - Video {self.position}"
 
     def save(self,*args,**kwargs):
-        if not self.alt_text:
-            self.alt_text = f"{self.product.title} - Image {self.position + 1}"
+        if not self.title:
+            self.title = f"{self.product.title} - Video {self.position + 1}"[:200]
         super().save(*args,**kwargs)

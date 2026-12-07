@@ -647,8 +647,23 @@ class SiteSettingsForm(forms.ModelForm):
         fields = [
             'site_tracking_code', 'meta_pixel_id',
             'meta_access_token', 'enable_conversion_api',
+            'contact_headline', 'contact_phone', 'contact_email', 'contact_address',
+            'facebook_url', 'instagram_url', 'tiktok_url',
         ]
         widgets = {
+            'contact_headline': forms.TextInput(attrs={'class': 'form-control'}),
+            'contact_phone': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'e.g. +88-01789-881111',
+            }),
+            'contact_email': forms.EmailInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'e.g. info@uni-clock.com',
+            }),
+            'contact_address': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'facebook_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://facebook.com/...'}),
+            'instagram_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://instagram.com/...'}),
+            'tiktok_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://tiktok.com/@...'}),
             'site_tracking_code': forms.Textarea(attrs={
                 'class': 'form-control font-monospace',
                 'rows': 8,
